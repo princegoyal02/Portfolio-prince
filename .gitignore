@@ -1,0 +1,8 @@
+node_modules
+review/node_modules
+review/package-lock.json
+dist
+.DS_Store
+*.log
+*.tsbuildinfo
+
