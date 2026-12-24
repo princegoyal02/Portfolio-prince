@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sixteenCell, tesseractWithNet } from '../core/math4'
-import { flyToChamber, hyperMass, sim, useStore } from '../core/state'
+import { enterArchive, flyToChamber, hyperMass, sim, useStore } from '../core/state'
 import { CHAMBERS, cellIndexOfChamber } from '../core/content'
 import { createHyperUniforms, HyperObject } from './HyperObject'
 import { sharedMatrix } from './Simulation'
@@ -83,8 +83,10 @@ export function Artifact() {
     // a satellite passing behind the artifact keeps priority
     if (useStore.getState().hovered) return
     kick.current = 1
-    // clicking the artifact turns it to the next chamber of the archive
-    flyToChamber(useStore.getState().chamber + 1)
+    // clicking the artifact opens the archive; while reading it turns the page
+    const st = useStore.getState()
+    if (st.mode === 'read') flyToChamber(st.chamber + 1)
+    else enterArchive()
     hyperAudio.blip(220)
   }
 

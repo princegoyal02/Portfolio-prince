@@ -85,6 +85,7 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
   const group = useRef<THREE.Group>(null)
   const hovered = useStore((s) => s.hovered === profile.id)
   const touch = useStore((s) => s.touch)
+  const reading = useStore((s) => s.mode === 'read')
   const setHovered = useStore((s) => s.setHovered)
   const spin = useRef(zeroAngles())
   const spinMat = useMemo(() => new THREE.Matrix4(), [])
@@ -98,7 +99,10 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
     const hotTarget = (hovered ? 0.6 : 0) + act
     hot.current += (hotTarget - hot.current) * (1 - Math.exp(-dt * 7))
     uniforms.uHot.value = Math.min(1, hot.current)
-    uniforms.uEmissive.value = 1.5 + hot.current * 1.6
+    const reading = useStore.getState().mode === 'read'
+    const dim = reading && !hovered && act === 0 ? 0.35 : 1
+    uniforms.uOpacity.value += (dim - uniforms.uOpacity.value) * (1 - Math.exp(-dt * 4))
+    uniforms.uEmissive.value = (1.5 + hot.current * 1.6) * uniforms.uOpacity.value
     uniforms.uTime.value = t
     uniforms.uDraw.value = THREE.MathUtils.clamp((sim.draw - 0.55 - index * 0.1) / 0.35, 0, 1)
 
@@ -122,7 +126,7 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
     if (group.current) {
       orbitPosition(index, orbit.t, pos)
       group.current.position.copy(pos)
-      const scale = (1 + hot.current * 0.25 + act * 0.2) * (0.6 + 0.4 * sim.draw)
+      const scale = (1 + hot.current * 0.25 + act * 0.2) * (0.6 + 0.4 * sim.draw) * (reading ? 0.8 : 1)
       group.current.scale.setScalar(scale)
       if (DEBUG) {
         screen.copy(pos).project(camera)
@@ -162,7 +166,7 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
       </mesh>
       {profile.id === 'github' && <ForkGhosts geometry={geometry} main={uniforms} />}
       {profile.id === 'instagram' && <Aperture hovered={hovered} />}
-      <Html center position={[0, -0.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }} className={`beacon ${hovered || touch ? 'is-on' : ''}`}>
+      <Html center position={[0, -0.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }} className={`beacon ${hovered || (touch && !reading) ? 'is-on' : ''} ${reading && !hovered ? 'is-dim' : ''}`}>
         <span className="beacon__poly">{profile.polytope}</span>
         <span className="beacon__label">{profile.label}</span>
         <span className="beacon__handle">{profile.handle}</span>

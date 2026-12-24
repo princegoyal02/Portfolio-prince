@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PROFILES, resetAlignment, sim, useStore, type ProfileId } from '../core/state'
+import { exitArchive, PROFILES, resetAlignment, sim, useStore, type ProfileId } from '../core/state'
 import { hyperAudio } from '../core/audio'
 import { Chamber } from './Chamber'
 import { CHAMBERS } from '../core/content'
@@ -56,6 +56,7 @@ function Hint() {
   const dreaming = useStore((s) => s.dreaming)
   const audioSince = useStore((s) => s.audioSince)
   const audio = useStore((s) => s.audio)
+  const mode = useStore((s) => s.mode)
   const [tick, setTick] = useState(0)
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), audio && !hyperAudio.isRunning ? 1000 : 6000)
@@ -65,12 +66,13 @@ function Hint() {
   let text: string | null = null
   if (audio && !hyperAudio.isRunning) text = 'click once to let the browser play sound'
   else if (audioSince && performance.now() - audioSince < 6000) text = touch ? 'signal on · tap the dot to mute' : 'signal on · m mutes'
+  else if (mode === 'read') text = null
   else if (unfolded) text = touch ? 'the hypercube, unfolded into eight cubes' : 'the hypercube, unfolded · type the name again to fold it'
   else if (dreaming) text = 'the artifact is dreaming · touch it to wake it'
   else if (!interacted.drag) text = 'drag to turn the fourth dimension'
   else if (!interacted.wheel) text = touch ? 'two fingers turn the zw plane' : 'scroll turns the zw plane · arrows, q, e · r realigns'
   else if (!interacted.satellite) text = 'the four polytopes in orbit are doors'
-  else if (tick % 4 === 3) text = touch ? 'the eight cells of the hypercube hold the archive' : 'keys 1 – 8 or tab turn the hypercube to a chamber'
+  else if (tick % 4 === 3) text = touch ? 'open the archive to read the eight chambers' : 'enter opens the archive · keys 1 – 8 jump to a chamber'
   else if (!audio && tick % 3 === 0) text = 'm switches the sound on'
   else if (tick % 3 === 1) text = 'double-click the void'
   else if (tick % 3 === 2) text = 'there is a word that unfolds it'
@@ -142,9 +144,16 @@ function Controls() {
   const unfolded = useStore((s) => s.unfolded)
   const setUnfolded = useStore((s) => s.setUnfolded)
   const touch = useStore((s) => s.touch)
+  const reading = useStore((s) => s.mode === 'read')
   return (
     <div className="controls">
-      {touch && (
+      {reading && (
+        <button className="ctl ctl--accent" onClick={() => exitArchive()}>
+          <span className="ctl__dot" />
+          overview{touch ? '' : ' · esc'}
+        </button>
+      )}
+      {touch && !reading && (
         <button className={`ctl ${unfolded ? 'is-on' : ''}`} onClick={() => setUnfolded(!unfolded)} aria-pressed={unfolded}>
           <span className="ctl__dot" />
           {unfolded ? 'fold' : 'unfold'}
@@ -172,8 +181,9 @@ function Controls() {
 
 export function HUD() {
   const phase = useStore((s) => s.phase)
+  const mode = useStore((s) => s.mode)
   return (
-    <div className={`hud ${phase === 'live' ? 'is-live' : ''}`}>
+    <div className={`hud ${phase === 'live' ? 'is-live' : ''} ${mode === 'read' ? 'is-read' : ''}`}>
       <header className="mark">
         <h1 className="mark__name">
           <span>Prince</span>

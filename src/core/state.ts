@@ -130,10 +130,13 @@ export function hyperMass(a: Angles4) {
 /* ------------------------------------------------------------------ */
 
 export type Phase = 'boot' | 'intro' | 'live'
+/** orbit = overview around the artifact; read = one chamber per full-screen slide */
+export type Mode = 'orbit' | 'read'
 export type Tier = 'high' | 'medium' | 'low'
 
 interface Store {
   phase: Phase
+  mode: Mode
   tier: Tier
   reducedMotion: boolean
   touch: boolean
@@ -148,6 +151,7 @@ interface Store {
   interacted: { drag: boolean; wheel: boolean; satellite: boolean }
   hidden: boolean
   setPhase: (p: Phase) => void
+  setMode: (m: Mode) => void
   setTier: (t: Tier) => void
   setHovered: (id: ProfileId | null) => void
   setChamber: (i: number) => void
@@ -166,6 +170,7 @@ const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: c
 
 export const useStore = create<Store>((set) => ({
   phase: 'boot',
+  mode: 'orbit',
   tier: 'high',
   reducedMotion: !!reduced,
   touch: !!touch,
@@ -179,6 +184,7 @@ export const useStore = create<Store>((set) => ({
   interacted: { drag: false, wheel: false, satellite: false },
   hidden: false,
   setPhase: (phase) => set({ phase }),
+  setMode: (mode) => set({ mode }),
   setTier: (tier) => set({ tier }),
   setHovered: (hovered) => set({ hovered }),
   setChamber: (chamber) => set({ chamber }),
@@ -238,5 +244,20 @@ export function flyToChamber(index: number) {
   sim.nameHome = { ...goal }
   for (const k of Object.keys(sim.velocity) as (keyof Angles4)[]) sim.velocity[k] = 0
   if (useStore.getState().unfolded) useStore.getState().setUnfolded(false)
+  noteInput()
+}
+
+/** Open the archive: one chamber per slide. Flies the lattice to the chamber in view. */
+export function enterArchive(index?: number) {
+  const s = useStore.getState()
+  if (s.unfolded) s.setUnfolded(false)
+  s.setMode('read')
+  flyToChamber(index ?? s.chamber)
+}
+
+export function exitArchive() {
+  const s = useStore.getState()
+  s.setMode('orbit')
+  sim.goal = null
   noteInput()
 }

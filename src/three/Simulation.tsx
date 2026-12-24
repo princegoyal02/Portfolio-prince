@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { flyToChamber, hyperMass, noteInput, resetAlignment, REST_ANGLES, sim, useStore } from '../core/state'
+import { enterArchive, exitArchive, flyToChamber, hyperMass, noteInput, resetAlignment, REST_ANGLES, sim, useStore } from '../core/state'
 import { chamberForFacet } from '../core/content'
 import { rotationMatrix4, type Angles4 } from '../core/math4'
 import { audioPreferred, hyperAudio } from '../core/audio'
@@ -47,9 +47,13 @@ export function Simulation() {
       }
     }
 
+    let downX = 0
+    let downY = 0
     const onDown = (e: PointerEvent) => {
       offerAudio()
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      downX = e.clientX
+      downY = e.clientY
       if (pointers.size === 1) {
         sim.dragging = true
         sim.goal = null
@@ -102,15 +106,36 @@ export function Simulation() {
       pointers.delete(e.pointerId)
       if (pointers.size === 0) {
         sim.dragging = false
+        // a clear vertical swipe while reading turns the page
+        const dx = e.clientX - downX
+        const dy = e.clientY - downY
+        if (e.pointerType === 'touch' && useStore.getState().mode === 'read' && Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+          turnPage(dy < 0 ? 1 : -1)
+          sim.velocity.xw = 0
+          sim.velocity.yw = 0
+          return
+        }
         // clamp fling speed
         const max = 4
         sim.velocity.xw = THREE.MathUtils.clamp(sim.velocity.xw, -max, max)
         sim.velocity.yw = THREE.MathUtils.clamp(sim.velocity.yw, -max, max)
       }
     }
+    let lastPage = 0
+    const turnPage = (dir: number) => {
+      const now = performance.now()
+      if (now - lastPage < 650) return
+      lastPage = now
+      flyToChamber(useStore.getState().chamber + dir)
+    }
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       noteInput()
+      if (useStore.getState().mode === 'read') {
+        // reading: the wheel turns pages (chambers), not the ZW plane
+        if (Math.abs(e.deltaY) > 8) turnPage(e.deltaY > 0 ? 1 : -1)
+        return
+      }
       const d = THREE.MathUtils.clamp(e.deltaY, -120, 120)
       sim.velocity.zw += d * 0.0045
       sim.goal = null
@@ -121,18 +146,31 @@ export function Simulation() {
       noteInput()
       if (e.key !== 'm' && e.key !== 'M') offerAudio()
       const step = 0.9
+      const reading = useStore.getState().mode === 'read'
       switch (e.key) {
         case 'ArrowLeft':
-          sim.velocity.xw -= step
+          if (reading) turnPage(-1)
+          else sim.velocity.xw -= step
           break
         case 'ArrowRight':
-          sim.velocity.xw += step
+          if (reading) turnPage(1)
+          else sim.velocity.xw += step
           break
         case 'ArrowUp':
-          sim.velocity.yw -= step
+          if (reading) turnPage(-1)
+          else sim.velocity.yw -= step
           break
         case 'ArrowDown':
-          sim.velocity.yw += step
+          if (reading) turnPage(1)
+          else sim.velocity.yw += step
+          break
+        case 'Enter':
+          if (!reading) enterArchive()
+          break
+        case ' ':
+          if (reading) turnPage(e.shiftKey ? -1 : 1)
+          else enterArchive()
+          e.preventDefault()
           break
         case 'q':
         case 'Q':
@@ -155,16 +193,18 @@ export function Simulation() {
         }
         case 'Escape':
           if (useStore.getState().unfolded) useStore.getState().setUnfolded(false)
+          else if (reading) exitArchive()
           break
       }
       if (e.key.startsWith('Arrow')) {
         e.preventDefault()
-        sim.goal = null
+        if (!reading) sim.goal = null
       }
-      if (/^[1-8]$/.test(e.key)) flyToChamber(Number(e.key) - 1)
+      if (/^[1-8]$/.test(e.key)) enterArchive(Number(e.key) - 1)
       if (e.key === 'Tab') {
         e.preventDefault()
-        flyToChamber(useStore.getState().chamber + (e.shiftKey ? -1 : 1))
+        if (reading) turnPage(e.shiftKey ? -1 : 1)
+        else enterArchive()
       }
       if (e.key.length === 1) {
         typed.current = (typed.current + e.key.toLowerCase()).slice(-SECRET.length)

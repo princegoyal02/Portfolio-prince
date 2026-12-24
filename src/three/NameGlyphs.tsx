@@ -46,8 +46,10 @@ export function NameGlyphs() {
     uniforms.uDraw.value = THREE.MathUtils.clamp((sim.draw - 0.3) / 0.7, 0, 1)
     // the name keeps its 4D nature even when the artifact is unfolded
     uniforms.uUnfold.value = 0
-    const hovered = useStore.getState().hovered
-    uniforms.uOpacity.value = THREE.MathUtils.lerp(uniforms.uOpacity.value, hovered ? 0.55 : 1, 0.08)
+    const st = useStore.getState()
+    const target = st.mode === 'read' ? 0 : st.hovered ? 0.55 : 1
+    uniforms.uOpacity.value = THREE.MathUtils.lerp(uniforms.uOpacity.value, target, 0.08)
+    uniforms.uEmissive.value = 1.55 * Math.max(uniforms.uOpacity.value, 0.001)
     if (group.current) {
       // keep the full name inside the viewport on portrait screens
       const fit = THREE.MathUtils.clamp(viewport.aspect / 1.35, 0.5, 1)

@@ -4,9 +4,10 @@ A single-page, four-dimensional portfolio. There is no scrolling, no navigation 
 content grid: the visitor finds a tesseract floating in a void and turns it through the
 fourth dimension with their hand. A tesseract has eight cubic cells, and each cell is a
 chamber of the archive — identity, education, internship, the three projects,
-achievements, skills (`src/core/content.ts`, every line taken from the CV). The chamber
-nearest to our 3-space is the one being read; keys 1–8, Tab, the index strip or a click on
-the artifact turn the lattice until another chamber enters 3-space. The name is carved in
+achievements, skills (`src/core/content.ts`, every line taken from the CV). Opening the archive (Enter, or the
+invitation on the left) switches to reading mode: one chamber per full-screen slide, the
+artifact standing in the right third. Scroll, arrow keys, Space, swipe, the pager or keys 1–8
+turn the lattice until the next chamber enters 3-space; Esc returns to the overview. The name is carved in
 a custom stroke alphabet (*Hyperglyph*) as 4D geometry; GitHub, LinkedIn, Instagram and
 LeetCode are the other regular polytopes (5-, 16-, 24- and 600-cell) orbiting the artifact.
 
@@ -22,7 +23,9 @@ See `CONCEPTS.md` for the five concepts explored and why this one was chosen.
 | R | Realign the artifact |
 | Hover a polytope | It wakes; the orbit halts so it can be clicked |
 | Click a polytope | Its signature behaviour (fork / link / aperture) + opens the profile in a new tab |
-| Click the artifact / keys 1–8 / Tab / index strip | Turn the lattice to another chamber of the archive |
+| Enter / click the artifact / keys 1–8 | Open the archive (reading mode) |
+| Scroll, ← → ↑ ↓, Space, swipe, pager | Next / previous chamber while reading |
+| Esc / overview | Back to the overview |
 | Double-click the void | Gravity pulse through the spacetime sheet |
 | Type `prince` | Unfolds the tesseract into its 3D net (Dalí cross); type again to fold |
 | M / signal toggle | Ambient sound on or off (starts on the first gesture, your choice is remembered) |
