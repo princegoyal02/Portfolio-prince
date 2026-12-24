@@ -1,4 +1,5 @@
 import { PROFILES } from '../core/state'
+import { CHAMBERS, PERSON } from '../core/content'
 
 /**
  * Shown when WebGL is unavailable or the renderer throws. Pure CSS; the name and
@@ -15,7 +16,8 @@ export function Fallback({ reason }: { reason: string }) {
         <span>Prince</span>
         <span>Goyal</span>
       </h1>
-      <p className="fallback__sub">a four-dimensional artifact · {reason}</p>
+      <p className="fallback__sub">{PERSON.role}</p>
+      <p className="fallback__sub">{reason}</p>
       <nav className="fallback__links" aria-label="Profiles">
         {PROFILES.map((p, i) => (
           <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer">
@@ -25,6 +27,22 @@ export function Fallback({ reason }: { reason: string }) {
           </a>
         ))}
       </nav>
+      <div className="fallback__archive">
+        {CHAMBERS.map((c) => (
+          <section key={c.key} className="fallback__chamber">
+            <h2>{c.title}</h2>
+            <ul>
+              {c.lines.map((l, i) => (
+                <li key={i}>
+                  {l.em && <strong>{l.em} </strong>}
+                  {l.href ? <a href={l.href}>{l.text}</a> : l.text}
+                  {l.meta && <em> — {l.meta}</em>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </main>
   )
 }

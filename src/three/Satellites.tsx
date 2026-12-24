@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
-import { fiveCell, rotationMatrix4, sixteenCell, twentyFourCell, zeroAngles, type Geometry4 } from '../core/math4'
+import { fiveCell, rotationMatrix4, sixHundredCell, sixteenCell, twentyFourCell, zeroAngles, type Geometry4 } from '../core/math4'
 import { noteInput, PROFILES, sim, useStore, type Profile, type ProfileId } from '../core/state'
 import { createHyperUniforms, HyperObject, type HyperUniforms } from './HyperObject'
 import { sharedMatrix } from './Simulation'
@@ -11,17 +11,19 @@ import { PROFILE_TINT } from './palette'
 import { irisFragment, irisVertex } from '../shaders/hyper'
 import { hyperAudio } from '../core/audio'
 
-const ORBIT_RADIUS = 2.75
-const ORBIT_TILT = 0.22
-const ORBIT_SPEED = 0.045
+const ORBIT_RADIUS = 2.9
+const ORBIT_TILT = 0.85
+const ORBIT_SPEED = 0.04
+const COUNT = PROFILES.length
 
 const GEOMETRY: Record<ProfileId, () => Geometry4> = {
   github: () => fiveCell(0.5),
   linkedin: () => sixteenCell(0.46),
   instagram: () => twentyFourCell(0.42),
+  leetcode: () => sixHundredCell(0.46),
 }
 
-const PITCH: Record<ProfileId, number> = { github: 392, linkedin: 494, instagram: 587 }
+const PITCH: Record<ProfileId, number> = { github: 392, linkedin: 494, instagram: 587, leetcode: 659 }
 
 /** 0..1 envelope of a satellite's activation, from the time it was clicked. */
 export function activationEnvelope(id: ProfileId) {
@@ -33,9 +35,9 @@ export function activationEnvelope(id: ProfileId) {
 }
 
 export function orbitPosition(index: number, t: number, out: THREE.Vector3) {
-  const phase = (index / 3) * Math.PI * 2 + 0.9
+  const phase = (index / COUNT) * Math.PI * 2 + 0.9
   const ang = phase + t
-  out.set(Math.cos(ang) * ORBIT_RADIUS, ARTIFACT_POS[1] + Math.sin(ang * 2) * ORBIT_TILT - 0.1, Math.sin(ang) * ORBIT_RADIUS)
+  out.set(Math.cos(ang) * ORBIT_RADIUS, ARTIFACT_POS[1] + 0.25 - Math.sin(ang) * ORBIT_TILT, Math.sin(ang) * ORBIT_RADIUS)
   return out
 }
 
@@ -60,12 +62,25 @@ export function Satellites() {
   )
 }
 
+const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')
+
 function Satellite({ profile, index }: { profile: Profile; index: number }) {
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  const screen = useMemo(() => new THREE.Vector3(), [])
   const geometry = useMemo(() => GEOMETRY[profile.id](), [profile.id])
   const tint = PROFILE_TINT[profile.id]
   const uniforms = useMemo(
-    () => createHyperUniforms({ uThickness: 0.015, uSize: 0.03, uEmissive: 1.7, uDist: 2.6, uColorLow: tint.low.clone(), uColorHigh: tint.high.clone() }),
-    [tint],
+    () =>
+      createHyperUniforms({
+        uThickness: profile.id === 'leetcode' ? 0.0055 : 0.015,
+        uSize: profile.id === 'leetcode' ? 0.016 : 0.03,
+        uEmissive: profile.id === 'leetcode' ? 1.15 : 1.7,
+        uDist: 2.6,
+        uColorLow: tint.low.clone(),
+        uColorHigh: tint.high.clone(),
+      }),
+    [tint, profile.id],
   )
   const group = useRef<THREE.Group>(null)
   const hovered = useStore((s) => s.hovered === profile.id)
@@ -93,6 +108,12 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
     if (profile.id === 'github') spin.current.yw += rate * dt
     if (profile.id === 'linkedin') spin.current.zw += rate * dt
     if (profile.id === 'instagram') spin.current.xw += rate * dt
+    if (profile.id === 'leetcode') spin.current.xw += rate * 0.5 * dt
+    // cascade: a band of light travels through the 600-cell's fourth dimension
+    if (profile.id === 'leetcode') {
+      const age = t - sim.activatedAt.leetcode
+      uniforms.uSweep.value = age > 0 && age < 1.6 ? -0.9 + (age / 1.6) * 1.8 : -2
+    }
     spin.current.xy += 0.1 * dt
     rotationMatrix4(spin.current, spinArr)
     spinMat.fromArray(spinArr)
@@ -103,6 +124,12 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
       group.current.position.copy(pos)
       const scale = (1 + hot.current * 0.25 + act * 0.2) * (0.6 + 0.4 * sim.draw)
       group.current.scale.setScalar(scale)
+      if (DEBUG) {
+        screen.copy(pos).project(camera)
+        const w = window as unknown as { __sat?: Record<string, [number, number]> }
+        w.__sat = w.__sat ?? {}
+        w.__sat[profile.id] = [((screen.x + 1) / 2) * size.width, ((1 - screen.y) / 2) * size.height]
+      }
     }
   })
 
@@ -128,9 +155,9 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
 
   return (
     <group ref={group}>
-      <HyperObject geometry={geometry} uniforms={uniforms} edgeSegments={5} renderOrder={4} />
+      <HyperObject geometry={geometry} uniforms={uniforms} edgeSegments={profile.id === 'leetcode' ? 3 : 5} renderOrder={4} faces={profile.id !== 'leetcode'} nodes={profile.id !== 'leetcode'} />
       <mesh onClick={onClick} onPointerOver={onOver} onPointerOut={onOut}>
-        <sphereGeometry args={[0.8, 10, 10]} />
+        <sphereGeometry args={[0.58, 10, 10]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
       {profile.id === 'github' && <ForkGhosts geometry={geometry} main={uniforms} />}

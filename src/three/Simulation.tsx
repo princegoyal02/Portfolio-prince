@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { hyperMass, noteInput, resetAlignment, REST_ANGLES, sim, useStore } from '../core/state'
+import { flyToChamber, hyperMass, noteInput, resetAlignment, REST_ANGLES, sim, useStore } from '../core/state'
+import { chamberForFacet } from '../core/content'
 import { rotationMatrix4, type Angles4 } from '../core/math4'
 import { audioPreferred, hyperAudio } from '../core/audio'
 
@@ -51,6 +52,7 @@ export function Simulation() {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pointers.size === 1) {
         sim.dragging = true
+        sim.goal = null
         lastX = e.clientX
         lastY = e.clientY
         lastT = performance.now()
@@ -111,6 +113,7 @@ export function Simulation() {
       noteInput()
       const d = THREE.MathUtils.clamp(e.deltaY, -120, 120)
       sim.velocity.zw += d * 0.0045
+      sim.goal = null
       useStore.getState().markInteracted('wheel')
     }
     const onKey = (e: KeyboardEvent) => {
@@ -154,7 +157,15 @@ export function Simulation() {
           if (useStore.getState().unfolded) useStore.getState().setUnfolded(false)
           break
       }
-      if (e.key.startsWith('Arrow')) e.preventDefault()
+      if (e.key.startsWith('Arrow')) {
+        e.preventDefault()
+        sim.goal = null
+      }
+      if (/^[1-8]$/.test(e.key)) flyToChamber(Number(e.key) - 1)
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        flyToChamber(useStore.getState().chamber + (e.shiftKey ? -1 : 1))
+      }
       if (e.key.length === 1) {
         typed.current = (typed.current + e.key.toLowerCase()).slice(-SECRET.length)
         if (typed.current === SECRET) {
@@ -250,6 +261,15 @@ export function Simulation() {
         for (const k of ANGLE_KEYS) a[k] = REST_ANGLES[k]
         s.setAligning(false)
       }
+    } else if (sim.goal) {
+      const g = sim.goal
+      let done = true
+      for (const k of ANGLE_KEYS) {
+        a[k] += (g[k] - a[k]) * (1 - Math.exp(-dt * 3.2))
+        v[k] = 0
+        if (Math.abs(a[k] - g[k]) > 0.002) done = false
+      }
+      if (done) sim.goal = null
     } else {
       if (!sim.dragging) {
         const damp = Math.exp(-dt * 1.7)
@@ -277,6 +297,24 @@ export function Simulation() {
 
     rotationMatrix4(a, sharedRotation)
     sharedMatrix.fromArray(sharedRotation)
+
+    // which facet of the tesseract is nearest to the 4D eye? column `axis` of the
+    // rotation holds R·e_axis; its w component (row 3) times the sign is the facet's W
+    let bestW = -Infinity
+    let bestAxis = 3
+    let bestSign = 1
+    for (let axis = 0; axis < 4; axis++) {
+      const w = sharedRotation[axis * 4 + 3]
+      for (const sign of [1, -1]) {
+        if (w * sign > bestW) {
+          bestW = w * sign
+          bestAxis = axis
+          bestSign = sign
+        }
+      }
+    }
+    const chamber = chamberForFacet(bestAxis, bestSign)
+    if (chamber >= 0 && chamber !== s.chamber && sim.unfold < 0.5) s.setChamber(chamber)
 
     if (s.phase === 'live' && !s.reducedMotion && !s.dreaming && sim.idle > DREAM_AFTER && !s.unfolded) {
       s.setDreaming(true)

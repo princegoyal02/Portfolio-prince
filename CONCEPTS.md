@@ -93,7 +93,11 @@ works on touch, and makes visitors ask "how is it doing that?".
 | Idle 35 s | The artifact "dreams": autonomous 4D drift, ultraviolet shift |
 | `M` or HUD toggle | Optional procedural audio (muted by default) |
 
+Content (added with the CV): the eight cells of the tesseract are the chambers of the
+archive. Reading is navigation in 4-space — the cell nearest to our 3-space is the one shown.
+
 Satellites (social profiles):
 - GitHub → 5-cell (hypertetrahedron). Behaviour: *fork* — duplicates itself along W.
 - LinkedIn → 16-cell. Behaviour: *link* — threads of light connect it to the artifact.
 - Instagram → 24-cell. Behaviour: *aperture* — iris flash, shutter.
+- LeetCode → 600-cell. Behaviour: *cascade* — a band of light sweeps through its fourth dimension.

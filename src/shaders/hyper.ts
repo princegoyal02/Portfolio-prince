@@ -29,6 +29,8 @@ uniform vec3 uColorCore;  // white-silver
 uniform float uEmissive;
 uniform float uOpacity;
 uniform float uHot;       // excitement 0..1 (hover / activation)
+uniform float uActiveCell; // cell id in view (-1 = none)
+uniform float uSweep;      // a band of light travelling through W (-2 = off)
 
 vec3 wColor(float w) {
   float t = smoothstep(-1.0, 1.0, w);
@@ -51,10 +53,13 @@ attribute vec3 aNetStart;
 attribute vec3 aNetEnd;
 attribute vec3 aCenter;
 attribute float aSeed;
+attribute float aCell;
+uniform float uActiveCell;
 
 varying float vW;
 varying float vT;
 varying float vSeed;
+varying float vActive;
 varying vec3 vNormal;
 varying vec3 vViewDir;
 varying float vDraw;
@@ -87,6 +92,7 @@ void main() {
   vW = mix(depthW(aStart), depthW(aEnd), position.y);
   vT = position.y;
   vSeed = aSeed;
+  vActive = abs(aCell - uActiveCell) < 0.5 ? 1.0 : 0.0;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `
@@ -100,6 +106,7 @@ varying float vSeed;
 varying vec3 vNormal;
 varying vec3 vViewDir;
 varying float vDraw;
+varying float vActive;
 
 void main() {
   float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 1.5);
@@ -108,6 +115,11 @@ void main() {
   float charge = smoothstep(0.75, 1.0, sin(vT * 6.2831 - uTime * 1.3 + vSeed * 6.2831) * 0.5 + 0.5);
   vec3 col = base * (0.85 + 0.8 * rim) + uColorCore * (charge * 0.4 + 0.3 * rim);
   col *= uEmissive;
+  // the chamber in view burns white
+  col = mix(col, uColorCore * (1.6 + 0.6 * rim), vActive * 0.75);
+  // a band of light travelling through the fourth dimension (600-cell cascade)
+  float band = 1.0 - smoothstep(0.0, 0.22, abs(vW - uSweep));
+  col += uColorCore * band * 2.5;
   // the leading tip of a drawing edge burns bright
   col += uColorCore * (1.0 - vDraw) * 0.8;
   gl_FragColor = vec4(col, uOpacity);
@@ -123,15 +135,19 @@ ${PROJECT4}
 attribute vec4 aPos4;
 attribute vec3 aNet;
 attribute vec3 aCenter;
+attribute float aCell;
+uniform float uActiveCell;
 varying float vW;
 varying vec3 vWorld;
 varying vec3 vViewDir;
+varying float vActive;
 void main() {
   vec4 p = project4(aPos4, aNet, aCenter);
   vec4 world = modelMatrix * vec4(p.xyz, 1.0);
   vWorld = world.xyz;
   vViewDir = normalize(cameraPosition - world.xyz);
   vW = depthW(aPos4);
+  vActive = abs(aCell - uActiveCell) < 0.5 ? 1.0 : 0.0;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `
@@ -142,6 +158,7 @@ uniform float uTime;
 varying float vW;
 varying vec3 vWorld;
 varying vec3 vViewDir;
+varying float vActive;
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   float facing = abs(dot(n, normalize(vViewDir)));
@@ -151,7 +168,11 @@ void main() {
   // faint interference pattern moving across the membrane
   float inter = 0.5 + 0.5 * sin(vWorld.x * 9.0 + vWorld.y * 7.0 - uTime * 0.6 + vW * 3.0);
   a *= 0.8 + 0.4 * inter;
-  gl_FragColor = vec4(col * (0.7 + uHot * 0.6), a);
+  // the chamber in view: its membranes glow and fill
+  a += vActive * (0.05 + 0.08 * fres);
+  float band = 1.0 - smoothstep(0.0, 0.25, abs(vW - uSweep));
+  a += band * 0.35;
+  gl_FragColor = vec4(mix(col, uColorCore, vActive * 0.5) * (0.7 + uHot * 0.6 + band), a);
 }
 `
 

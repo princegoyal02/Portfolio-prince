@@ -72,6 +72,8 @@ export interface Geometry4 {
   net: Float32Array
   /** Per-vertex 3D centre the vertex rotates around (letters rotate around their own centre). */
   centers: Float32Array
+  /** per-vertex cell id (0..7 for the tesseract's cubes), -1 where meaningless */
+  cells: Float32Array
   /** vertex index pairs */
   edges: Uint16Array
   /** vertex index triples */
@@ -122,6 +124,7 @@ export function polytopeFromVertices(verts: Vec4[], withFaces = true): Geometry4
     positions,
     net: new Float32Array(n * 3),
     centers: new Float32Array(n * 3),
+    cells: new Float32Array(n).fill(-1),
     edges: new Uint16Array(edges),
     faces: new Uint16Array(faces),
     vertexCount: n,
@@ -174,12 +177,49 @@ export function twentyFourCell(scale = 1): Geometry4 {
 }
 
 /**
+ * 600-cell: 120 vertices (the unit icosians), 720 edges, 1200 triangles.
+ * Vertices: 8 permutations of (±1,0,0,0), 16 of (±½,±½,±½,±½) and 96 even
+ * permutations of (±φ/2, ±½, ±1/(2φ), 0).
+ */
+export function sixHundredCell(scale = 1): Geometry4 {
+  const phi = (1 + Math.sqrt(5)) / 2
+  const verts: Vec4[] = []
+  for (let axis = 0; axis < 4; axis++) {
+    for (const s of [1, -1]) {
+      const v: Vec4 = [0, 0, 0, 0]
+      v[axis] = s
+      verts.push(v)
+    }
+  }
+  for (let m = 0; m < 16; m++) {
+    verts.push([m & 1 ? 0.5 : -0.5, m & 2 ? 0.5 : -0.5, m & 4 ? 0.5 : -0.5, m & 8 ? 0.5 : -0.5])
+  }
+  const evenPerms = [
+    [0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2], [1, 0, 3, 2], [1, 2, 0, 3], [1, 3, 2, 0],
+    [2, 0, 1, 3], [2, 1, 3, 0], [2, 3, 0, 1], [3, 0, 2, 1], [3, 1, 0, 2], [3, 2, 1, 0],
+  ]
+  const base = [phi / 2, 0.5, 1 / (2 * phi), 0]
+  for (const p of evenPerms) {
+    for (let m = 0; m < 8; m++) {
+      const v: Vec4 = [0, 0, 0, 0]
+      v[p[0]] = (m & 1 ? 1 : -1) * base[0]
+      v[p[1]] = (m & 2 ? 1 : -1) * base[1]
+      v[p[2]] = (m & 4 ? 1 : -1) * base[2]
+      v[p[3]] = 0
+      verts.push(v)
+    }
+  }
+  return polytopeFromVertices(verts.map((v) => v.map((c) => c * scale) as Vec4))
+}
+
+/**
  * Tesseract built cell by cell (8 cubes, 64 vertices) so that it can morph into
  * its unfolded 3D net — the cross of eight cubes made famous by Dalí.
  */
 export function tesseractWithNet(scale = 1, netScale = 0.5): Geometry4 {
   const positions: number[] = []
   const net: number[] = []
+  const cellIds: number[] = []
   const edges: number[] = []
   const faces: number[] = []
 
@@ -216,6 +256,7 @@ export function tesseractWithNet(scale = 1, netScale = 0.5): Geometry4 {
       positions.push(p[0] * scale, p[1] * scale, p[2] * scale, p[3] * scale)
       const n = cell.place(p[0], p[1], p[2], p[3])
       net.push(n[0] * netScale, (n[1] + 1) * netScale, n[2] * netScale)
+      cellIds.push(ci)
     }
     for (const [a, b] of cubeEdges) edges.push(base + a, base + b)
     for (const [a, b, c, d] of cubeFaces) faces.push(base + a, base + b, base + c, base + a, base + c, base + d)
@@ -225,6 +266,7 @@ export function tesseractWithNet(scale = 1, netScale = 0.5): Geometry4 {
     positions: new Float32Array(positions),
     net: new Float32Array(net),
     centers: new Float32Array((positions.length / 4) * 3),
+    cells: new Float32Array(cellIds),
     edges: new Uint16Array(edges),
     faces: new Uint16Array(faces),
     vertexCount: positions.length / 4,
@@ -237,6 +279,7 @@ export function mergeGeometry4(parts: Geometry4[]): Geometry4 {
   const positions = new Float32Array(vertexCount * 4)
   const net = new Float32Array(vertexCount * 3)
   const centers = new Float32Array(vertexCount * 3)
+  const cells = new Float32Array(vertexCount)
   const edges: number[] = []
   const faces: number[] = []
   let offset = 0
@@ -244,11 +287,12 @@ export function mergeGeometry4(parts: Geometry4[]): Geometry4 {
     positions.set(p.positions, offset * 4)
     net.set(p.net, offset * 3)
     centers.set(p.centers, offset * 3)
+    cells.set(p.cells, offset)
     for (let i = 0; i < p.edges.length; i++) edges.push(p.edges[i] + offset)
     for (let i = 0; i < p.faces.length; i++) faces.push(p.faces[i] + offset)
     offset += p.vertexCount
   }
-  return { positions, net, centers, edges: new Uint16Array(edges), faces: new Uint16Array(faces), vertexCount }
+  return { positions, net, centers, cells, edges: new Uint16Array(edges), faces: new Uint16Array(faces), vertexCount }
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,6 +307,7 @@ export interface EdgeBuffers {
   netEnd: Float32Array // vec3
   center: Float32Array // vec3
   seed: Float32Array // float
+  cell: Float32Array // float
 }
 
 export function packEdges(g: Geometry4, seedFn: (edgeIndex: number, a: number, b: number) => number = () => Math.random()): EdgeBuffers {
@@ -275,6 +320,7 @@ export function packEdges(g: Geometry4, seedFn: (edgeIndex: number, a: number, b
     netEnd: new Float32Array(count * 3),
     center: new Float32Array(count * 3),
     seed: new Float32Array(count),
+    cell: new Float32Array(count),
   }
   for (let e = 0; e < count; e++) {
     const i = g.edges[e * 2]
@@ -285,6 +331,7 @@ export function packEdges(g: Geometry4, seedFn: (edgeIndex: number, a: number, b
     b.netEnd.set(g.net.subarray(j * 3, j * 3 + 3), e * 3)
     b.center.set(g.centers.subarray(i * 3, i * 3 + 3), e * 3)
     b.seed[e] = seedFn(e, i, j)
+    b.cell[e] = g.cells[i]
   }
   return b
 }
@@ -295,11 +342,12 @@ export interface NodeBuffers {
   net: Float32Array
   center: Float32Array
   seed: Float32Array
+  cell: Float32Array
 }
 
 export function packNodes(g: Geometry4): NodeBuffers {
   const n = g.vertexCount
   const seed = new Float32Array(n)
   for (let i = 0; i < n; i++) seed[i] = Math.random()
-  return { count: n, pos: g.positions, net: g.net, center: g.centers, seed }
+  return { count: n, pos: g.positions, net: g.net, center: g.centers, seed, cell: g.cells }
 }

@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { measure, textToGeometry4 } from '../core/hyperglyph'
-import { REST_ANGLES, sim, useStore } from '../core/state'
+import { sim, useStore } from '../core/state'
 import { rotationMatrix4, type Angles4 } from '../core/math4'
 import { createHyperUniforms, HyperObject } from './HyperObject'
 
@@ -37,7 +37,8 @@ export function NameGlyphs() {
 
   useFrame(() => {
     // the name turns relative to the rest orientation: legible at rest, smeared when the hand turns it
-    for (const k of Object.keys(relative) as (keyof Angles4)[]) relative[k] = sim.angles[k] - REST_ANGLES[k]
+    // the name turns with the hand but never flips: each relative angle is soft-limited to ±1 rad
+    for (const k of Object.keys(relative) as (keyof Angles4)[]) relative[k] = Math.tanh(sim.angles[k] - sim.nameHome[k])
     rotationMatrix4(relative, rotArr)
     uniforms.uRot.value.fromArray(rotArr)
     uniforms.uTime.value = sim.time

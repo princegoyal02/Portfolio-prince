@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { PROFILES, resetAlignment, sim, useStore, type ProfileId } from '../core/state'
 import { hyperAudio } from '../core/audio'
+import { Chamber } from './Chamber'
+import { CHAMBERS } from '../core/content'
+import { PERSON } from '../core/content'
 
 const rad2deg = (r: number) => {
   const d = ((r * 180) / Math.PI) % 360
@@ -14,6 +17,7 @@ function Readout() {
   const zw = useRef<HTMLSpanElement>(null)
   const unfolded = useStore((s) => s.unfolded)
   const dreaming = useStore((s) => s.dreaming)
+  const chamber = useStore((s) => s.chamber)
   useEffect(() => {
     let raf = 0
     const tick = () => {
@@ -39,7 +43,7 @@ function Readout() {
         <span className="readout__k">ZW</span>
         <span ref={zw} className="readout__v">000</span>
       </div>
-      <div className="readout__state">{unfolded ? 'NET · 8 CELLS' : dreaming ? 'DREAMING' : 'TESSERACT'}</div>
+      <div className="readout__state">{unfolded ? 'NET · 8 CELLS' : dreaming ? 'DREAMING' : `CELL ${String(chamber + 1).padStart(2, '0')} · ${CHAMBERS[chamber].key.toUpperCase()}`}</div>
     </div>
   )
 }
@@ -65,7 +69,8 @@ function Hint() {
   else if (dreaming) text = 'the artifact is dreaming · touch it to wake it'
   else if (!interacted.drag) text = 'drag to turn the fourth dimension'
   else if (!interacted.wheel) text = touch ? 'two fingers turn the zw plane' : 'scroll turns the zw plane · arrows, q, e · r realigns'
-  else if (!interacted.satellite) text = 'the three polytopes in orbit are doors'
+  else if (!interacted.satellite) text = 'the four polytopes in orbit are doors'
+  else if (tick % 4 === 3) text = touch ? 'the eight cells of the hypercube hold the archive' : 'keys 1 – 8 or tab turn the hypercube to a chamber'
   else if (!audio && tick % 3 === 0) text = 'm switches the sound on'
   else if (tick % 3 === 1) text = 'double-click the void'
   else if (tick % 3 === 2) text = 'there is a word that unfolds it'
@@ -174,9 +179,11 @@ export function HUD() {
           <span>Prince</span>
           <span>Goyal</span>
         </h1>
-        <p className="mark__sub">a four-dimensional artifact</p>
+        <p className="mark__sub">{PERSON.role}</p>
+        <p className="mark__sub mark__sub--dim">a four-dimensional archive</p>
       </header>
       <Readout />
+      <Chamber />
       <Beacons />
       <Controls />
       <Hint />

@@ -137,6 +137,7 @@ export function textToGeometry4(text: string, opts: GlyphOptions): Geometry4 {
     positions: new Float32Array(positions),
     net: new Float32Array(net),
     centers: new Float32Array(centers),
+    cells: new Float32Array(positions.length / 4).fill(-1),
     edges: new Uint16Array(edges),
     faces: new Uint16Array(faces),
     vertexCount: positions.length / 4,

@@ -2,7 +2,8 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sixteenCell, tesseractWithNet } from '../core/math4'
-import { hyperMass, noteInput, sim, useStore } from '../core/state'
+import { flyToChamber, hyperMass, sim, useStore } from '../core/state'
+import { CHAMBERS, cellIndexOfChamber } from '../core/content'
 import { createHyperUniforms, HyperObject } from './HyperObject'
 import { sharedMatrix } from './Simulation'
 import { COLORS } from './palette'
@@ -58,6 +59,8 @@ export function Artifact() {
 
     const mass = hyperMass(sim.angles)
     shellU.uEmissive.value = 1.6 + mass * 0.6 + kick.current * 1.5
+    // the chamber in view burns white (not while unfolded: the net has no inside)
+    shellU.uActiveCell.value = sim.unfold < 0.5 ? cellIndexOfChamber(CHAMBERS[s.chamber]) : -1
     hot.current += (kick.current - hot.current) * (1 - Math.exp(-dt * 6))
     shellU.uHot.value = hot.current
     kick.current *= Math.exp(-dt * 3)
@@ -79,11 +82,9 @@ export function Artifact() {
   const onClick = () => {
     // a satellite passing behind the artifact keeps priority
     if (useStore.getState().hovered) return
-    noteInput()
     kick.current = 1
-    // impulse in a plane the hand cannot reach
-    sim.velocity.xz += (Math.random() > 0.5 ? 1 : -1) * 1.6
-    sim.velocity.yz += (Math.random() - 0.5) * 1.2
+    // clicking the artifact turns it to the next chamber of the archive
+    flyToChamber(useStore.getState().chamber + 1)
     hyperAudio.blip(220)
   }
 

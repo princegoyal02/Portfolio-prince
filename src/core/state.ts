@@ -5,7 +5,7 @@ import { zeroAngles, type Angles4 } from './math4'
 /* Profiles — the only content the site has                            */
 /* ------------------------------------------------------------------ */
 
-export type ProfileId = 'github' | 'linkedin' | 'instagram'
+export type ProfileId = 'github' | 'linkedin' | 'instagram' | 'leetcode'
 
 export interface Profile {
   id: ProfileId
@@ -41,6 +41,14 @@ export const PROFILES: Profile[] = [
     polytope: '24-cell',
     behaviour: 'aperture',
   },
+  {
+    id: 'leetcode',
+    label: 'LeetCode',
+    handle: '300+ solved · 100 days',
+    url: 'https://leetcode.com/u/l4BXIEV04l/',
+    polytope: '600-cell',
+    behaviour: 'cascade',
+  },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -69,6 +77,10 @@ export interface Sim {
   activation: Record<ProfileId, number>
   activatedAt: Record<ProfileId, number>
   time: number
+  /** target orientation while flying to a chamber, null when free */
+  goal: Angles4 | null
+  /** orientation the name is legible in: the last navigated-to chamber, or rest */
+  nameHome: Angles4
 }
 
 /** The rest orientation: a slight turn in XW/YW so the tesseract reads as a hypercube, not a cube-in-cube. */
@@ -86,9 +98,11 @@ export const sim: Sim = {
   pointer: { x: 0, y: 0 },
   dragging: false,
   pulse: { t: 1e9, x: 0, z: 0 },
-  activation: { github: 0, linkedin: 0, instagram: 0 },
-  activatedAt: { github: -1e9, linkedin: -1e9, instagram: -1e9 },
+  activation: { github: 0, linkedin: 0, instagram: 0, leetcode: 0 },
+  activatedAt: { github: -1e9, linkedin: -1e9, instagram: -1e9, leetcode: -1e9 },
   time: 0,
+  goal: null,
+  nameHome: { ...REST_ANGLES },
 }
 
 export function resetAlignment() {
@@ -100,6 +114,8 @@ export function resetAlignment() {
     a[k] = REST_ANGLES[k] + ((((rel + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI)
     v[k] = 0
   }
+  sim.nameHome = { ...REST_ANGLES }
+  sim.goal = null
   useStore.getState().setAligning(true)
 }
 
@@ -122,6 +138,8 @@ interface Store {
   reducedMotion: boolean
   touch: boolean
   hovered: ProfileId | null
+  /** chamber (index into CHAMBERS) currently nearest to our 3-space */
+  chamber: number
   unfolded: boolean
   dreaming: boolean
   audio: boolean
@@ -132,6 +150,7 @@ interface Store {
   setPhase: (p: Phase) => void
   setTier: (t: Tier) => void
   setHovered: (id: ProfileId | null) => void
+  setChamber: (i: number) => void
   setUnfolded: (v: boolean) => void
   setDreaming: (v: boolean) => void
   setAudio: (v: boolean) => void
@@ -151,6 +170,7 @@ export const useStore = create<Store>((set) => ({
   reducedMotion: !!reduced,
   touch: !!touch,
   hovered: null,
+  chamber: 0,
   unfolded: false,
   dreaming: false,
   audio: false,
@@ -161,6 +181,7 @@ export const useStore = create<Store>((set) => ({
   setPhase: (phase) => set({ phase }),
   setTier: (tier) => set({ tier }),
   setHovered: (hovered) => set({ hovered }),
+  setChamber: (chamber) => set({ chamber }),
   setUnfolded: (unfolded) => {
     sim.unfoldTarget = unfolded ? 1 : 0
     set({ unfolded })
@@ -177,4 +198,45 @@ export function noteInput() {
   sim.lastInputAt = performance.now()
   const s = useStore.getState()
   if (s.dreaming) s.setDreaming(false)
+}
+
+/* ------------------------------------------------------------------ */
+/* Chambers: flying the lattice so that a given facet enters 3-space    */
+/* ------------------------------------------------------------------ */
+
+import { CHAMBERS } from './content'
+
+/**
+ * Orientation that brings the chamber's facet to W = +1 (nearest to the 4D eye).
+ * A facet on +axis needs a quarter turn in the (axis, w) plane; -axis the opposite;
+ * the -w facet a half turn.
+ */
+export function goalForChamber(index: number): Angles4 {
+  const c = CHAMBERS[index]
+  const g = zeroAngles()
+  const q = Math.PI / 2
+  if (c.axis === 0) g.xw = c.sign * q
+  if (c.axis === 1) g.yw = c.sign * q
+  if (c.axis === 2) g.zw = c.sign * q
+  if (c.axis === 3 && c.sign < 0) g.xw = Math.PI
+  // keep a hint of the rest tilt so the cube never collapses to a flat square
+  g.xy = 0.08
+  return g
+}
+
+export function flyToChamber(index: number) {
+  const n = CHAMBERS.length
+  const i = ((index % n) + n) % n
+  const goal = goalForChamber(i)
+  // choose the shortest way round for every plane
+  for (const k of Object.keys(goal) as (keyof Angles4)[]) {
+    const current = sim.angles[k]
+    const turns = Math.round((current - goal[k]) / (Math.PI * 2))
+    goal[k] += turns * Math.PI * 2
+  }
+  sim.goal = goal
+  sim.nameHome = { ...goal }
+  for (const k of Object.keys(sim.velocity) as (keyof Angles4)[]) sim.velocity[k] = 0
+  if (useStore.getState().unfolded) useStore.getState().setUnfolded(false)
+  noteInput()
 }

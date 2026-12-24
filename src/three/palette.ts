@@ -15,4 +15,5 @@ export const PROFILE_TINT = {
   github: { low: new THREE.Color('#a78bfa'), high: new THREE.Color('#dfe7ff') },
   linkedin: { low: new THREE.Color('#5b7cff'), high: new THREE.Color('#7ff0ff') },
   instagram: { low: new THREE.Color('#c084fc'), high: new THREE.Color('#ffd1f4') },
+  leetcode: { low: new THREE.Color('#d4b45a'), high: new THREE.Color('#fff7d6') },
 }
