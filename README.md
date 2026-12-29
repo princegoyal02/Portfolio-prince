@@ -54,5 +54,7 @@ npm run dev
 npm run build      # type-check + production build → dist/
 ```
 
-Deploy to Vercel as a Vite project (`vercel.json` included). Optional query flags for QA:
+Deploy to Vercel as a Vite project (`vercel.json` included), or to Render as a **Static Site**
+(`render.yaml` included: build `npm install && npm run build`, publish directory `dist`).
+If you use a Render *Web Service* instead, set the start command to `npm start`. Optional query flags for QA:
 `?tier=high|medium|low`, `?still` (skip intro), `?unfold`, `?debug`.

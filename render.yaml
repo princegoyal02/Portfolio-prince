@@ -1,0 +1,15 @@
+# Render Blueprint — deploys the built site as a static site (no server process).
+services:
+  - type: web
+    name: prince-goyal-hyperlattice
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
