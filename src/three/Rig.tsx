@@ -4,9 +4,9 @@ import * as THREE from 'three'
 import { PROFILES, sim, useStore } from '../core/state'
 import { orbit, orbitPosition } from './Satellites'
 
-const REST = new THREE.Vector3(0, 0.35, 7.9)
+const REST = new THREE.Vector3(0, 0.85, 7.9)
 const INTRO_START = new THREE.Vector3(0, 4.5, 18)
-const LOOK = new THREE.Vector3(0, -0.25, 0)
+const LOOK = new THREE.Vector3(0, -0.45, 0)
 /** reading: the artifact sits in the right third of the screen, a little closer */
 const READ = new THREE.Vector3(-2.2, 0.45, 7.6)
 const READ_LOOK = new THREE.Vector3(-2.2, 0.1, 0)

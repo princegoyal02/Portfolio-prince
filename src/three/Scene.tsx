@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
-import { EffectComposer, Bloom, Vignette, ChromaticAberration } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, Vignette, ChromaticAberration, Noise } from '@react-three/postprocessing'
+import { BlendFunction } from 'postprocessing'
 import * as THREE from 'three'
 import { useStore } from '../core/state'
 import { Simulation } from './Simulation'
@@ -10,7 +11,7 @@ import { Artifact } from './Artifact'
 import { NameGlyphs } from './NameGlyphs'
 import { Satellites } from './Satellites'
 import { LinkThreads } from './LinkThreads'
-import { LightCone, Residue, SpacetimeSheet } from './Environment'
+import { FarField, Horizon, LightCone, Residue, SpacetimeSheet } from './Environment'
 import { COLORS } from './palette'
 
 function Effects() {
@@ -20,6 +21,7 @@ function Effects() {
     <EffectComposer multisampling={0} enableNormalPass={false}>
       <Bloom luminanceThreshold={0.7} luminanceSmoothing={0.3} intensity={tier === 'high' ? 0.85 : 0.7} mipmapBlur radius={0.7} />
       <ChromaticAberration offset={new THREE.Vector2(0.0006, 0.0004)} radialModulation modulationOffset={0.4} />
+      <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={0.14} />
       <Vignette eskil={false} offset={0.25} darkness={0.85} />
     </EffectComposer>
   )
@@ -65,6 +67,8 @@ export function Scene() {
       <Suspense fallback={null}>
         <Simulation />
         <Rig />
+        <Horizon />
+        <FarField count={tier === 'low' ? 500 : 1400} />
         <SpacetimeSheet segments={tier === 'low' ? 80 : 160} />
         <LightCone />
         <Artifact />

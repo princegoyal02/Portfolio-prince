@@ -54,6 +54,8 @@ interface Props {
   edgeSegments?: number
   renderOrder?: number
   position?: [number, number, number]
+  /** rendered inside a y-flipped group: cull the other side */
+  mirror?: boolean
 }
 
 /**
@@ -61,7 +63,7 @@ interface Props {
  * instanced spheres (vertices). All three share the same uniform objects, so the
  * parent drives rotation / morph / glow once per frame for the whole object.
  */
-export function HyperObject({ geometry, uniforms, faces = true, nodes = true, edgeSegments = 6, renderOrder = 0, position }: Props) {
+export function HyperObject({ geometry, uniforms, faces = true, nodes = true, edgeSegments = 6, renderOrder = 0, position, mirror = false }: Props) {
   const { edgeGeo, faceGeo, nodeGeo, edgeCount, nodeCount } = useMemo(() => {
     const e = packEdges(geometry)
     const base = new THREE.CylinderGeometry(1, 1, 1, edgeSegments, 1, true)
@@ -112,10 +114,12 @@ export function HyperObject({ geometry, uniforms, faces = true, nodes = true, ed
         fragmentShader: edgeFragment,
         uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
         transparent: true,
-        depthWrite: true,
+        depthWrite: !mirror,
+        side: mirror ? THREE.BackSide : THREE.FrontSide,
+        blending: mirror ? THREE.AdditiveBlending : THREE.NormalBlending,
         toneMapped: false,
       }),
-    [uniforms],
+    [uniforms, mirror],
   )
   const faceMat = useMemo(
     () =>
@@ -138,9 +142,12 @@ export function HyperObject({ geometry, uniforms, faces = true, nodes = true, ed
         fragmentShader: nodeFragment,
         uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
         transparent: true,
+        depthWrite: !mirror,
+        side: mirror ? THREE.BackSide : THREE.FrontSide,
+        blending: mirror ? THREE.AdditiveBlending : THREE.NormalBlending,
         toneMapped: false,
       }),
-    [uniforms],
+    [uniforms, mirror],
   )
 
   return (

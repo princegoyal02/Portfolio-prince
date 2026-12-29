@@ -140,68 +140,125 @@ body {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid rgba(201, 211, 224, 0.14);
-  color: var(--cyan);
+  color: var(--accent, var(--cyan));
+  transition: color 0.8s var(--ease);
 }
 
-/* beacons (accessible profile index) */
+/* stations: the four doors, a row along the bottom */
 .beacons {
   grid-area: beacons;
   align-self: end;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  width: min(72vw, 980px);
 }
 .beacons__item {
+  position: relative;
   display: grid;
-  grid-template-columns: 2.2em 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: baseline;
+  grid-template-columns: 2.4em 1fr auto;
+  grid-template-areas:
+    'rule rule rule'
+    'index name go'
+    'index what go'
+    'index handle go';
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 12px 0 2px;
   text-decoration: none;
   color: rgba(201, 211, 224, 0.62);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  padding: 6px 0;
-  position: relative;
-  transition: color 0.3s var(--ease), transform 0.5s var(--ease);
+  transition: color 0.3s var(--ease);
 }
-.beacons__item::before {
+.beacons__rule {
+  grid-area: rule;
+  display: block;
+  height: 1px;
+  margin-bottom: 8px;
+  background: rgba(201, 211, 224, 0.16);
+  position: relative;
+  overflow: hidden;
+}
+.beacons__rule::after {
   content: '';
   position: absolute;
-  left: -14px;
-  top: 50%;
-  width: 6px;
-  height: 1px;
-  background: var(--cyan);
+  inset: 0;
+  background: var(--accent, var(--cyan));
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.4s var(--ease);
+  transition: transform 0.6s var(--ease);
+  box-shadow: 0 0 10px var(--accent, var(--cyan));
 }
 .beacons__index {
-  grid-row: 1 / span 2;
+  grid-area: index;
   color: rgba(139, 92, 246, 0.9);
+  font-size: 9px;
+  padding-top: 3px;
+}
+.beacons__name {
+  grid-area: name;
+  font-family: var(--display);
+  font-size: clamp(13px, 1.25vw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: var(--white);
+}
+.beacons__what {
+  grid-area: what;
+  color: rgba(201, 211, 224, 0.5);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+.beacons__what em {
+  font-style: normal;
+  color: rgba(139, 92, 246, 0.8);
+  margin: 0 2px;
 }
 .beacons__label {
-  color: inherit;
+  color: var(--silver);
+}
+.beacons__handle {
+  grid-area: handle;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  color: rgba(201, 211, 224, 0.38);
 }
 .beacons__poly {
+  display: none;
+}
+.beacons__go {
+  grid-area: go;
+  align-self: center;
   font-size: 9px;
-  color: rgba(201, 211, 224, 0.35);
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
+  padding: 5px 10px;
+  border: 1px solid var(--accent, var(--cyan));
+  border-radius: 999px;
+  color: var(--accent, var(--cyan));
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
 }
 .beacons__item:hover,
 .beacons__item:focus-visible,
 .beacons__item.is-on {
   color: var(--white);
-  transform: translateX(6px);
   outline: none;
 }
-.beacons__item:hover::before,
-.beacons__item:focus-visible::before,
-.beacons__item.is-on::before {
+.beacons__item:hover .beacons__rule::after,
+.beacons__item:focus-visible .beacons__rule::after,
+.beacons__item.is-on .beacons__rule::after {
   transform: scaleX(1);
+}
+.beacons__item:hover .beacons__go,
+.beacons__item:focus-visible .beacons__go,
+.beacons__item.is-on .beacons__go {
+  opacity: 1;
+  transform: none;
 }
 
 /* controls */
@@ -250,7 +307,7 @@ body {
 .hint {
   position: fixed;
   left: 50%;
-  bottom: clamp(26px, 6vh, 56px);
+  bottom: clamp(124px, 18vh, 160px);
   transform: translate(-50%, 8px);
   margin: 0;
   font-family: var(--mono);
@@ -283,7 +340,7 @@ body {
   letter-spacing: 0.22em;
   text-align: center;
   white-space: nowrap;
-  opacity: 0.32;
+  opacity: 0.16;
   transform: translateY(6px);
   transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
   user-select: none;
@@ -578,8 +635,9 @@ body {
 
 .archive-open {
   grid-area: chamber;
-  align-self: center;
+  align-self: start;
   justify-self: start;
+  margin-top: 1vh;
   appearance: none;
   background: none;
   border: 0;
@@ -653,7 +711,7 @@ body {
 }
 .slide__num {
   font-size: 22px;
-  color: var(--cyan);
+  color: var(--accent, var(--cyan));
   letter-spacing: 0.1em;
 }
 .slide__of {
@@ -699,11 +757,12 @@ body {
   top: 0.75em;
   width: 8px;
   height: 1px;
-  background: rgba(111, 243, 255, 0.6);
+  background: var(--accent, var(--cyan));
+  opacity: 0.6;
 }
 .slide__em {
   font-weight: 600;
-  color: var(--cyan);
+  color: var(--accent, var(--cyan));
   letter-spacing: 0.03em;
   font-size: 1.05em;
 }
@@ -801,11 +860,11 @@ body {
   text-overflow: ellipsis;
 }
 .pager__tick.is-on {
-  color: var(--cyan);
+  color: var(--accent, var(--cyan));
 }
 .pager__tick.is-on .pager__bar {
   opacity: 1;
-  box-shadow: 0 0 10px var(--cyan);
+  box-shadow: 0 0 10px var(--accent, var(--cyan));
 }
 .ctl--accent {
   color: var(--cyan);
@@ -814,19 +873,33 @@ body {
   border-color: var(--cyan);
 }
 
-/* read mode: the HUD declutters — profile beacons become a compact row, the name fades */
+/* read mode: the HUD declutters — the stations fold to a compact row, the name fades */
 .hud.is-read .beacons {
-  flex-direction: row;
+  display: flex;
   gap: 22px;
+  width: auto;
 }
 .hud.is-read .beacons__item {
   grid-template-columns: auto;
-  grid-template-rows: auto;
+  grid-template-areas: 'name';
   padding: 4px 0;
 }
+.hud.is-read .beacons__rule,
 .hud.is-read .beacons__index,
-.hud.is-read .beacons__poly {
+.hud.is-read .beacons__what,
+.hud.is-read .beacons__handle,
+.hud.is-read .beacons__go {
   display: none;
+}
+.hud.is-read .beacons__name {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(201, 211, 224, 0.6);
+}
+.hud.is-read .beacons__item.is-on .beacons__name,
+.hud.is-read .beacons__item:hover .beacons__name {
+  color: var(--white);
 }
 .hud.is-read .readout__row {
   display: none;
@@ -891,5 +964,77 @@ body {
   .slide__title,
   .slide__cell {
     animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* cinematic frame                                                     */
+/* ------------------------------------------------------------------ */
+
+.frame {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(201, 211, 224, 0.28);
+  pointer-events: none;
+}
+.frame--tl {
+  top: 14px;
+  left: 14px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.frame--tr {
+  top: 14px;
+  right: 14px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.frame--bl {
+  bottom: 14px;
+  left: 14px;
+  border-right: 0;
+  border-top: 0;
+}
+.frame--br {
+  bottom: 14px;
+  right: 14px;
+  border-left: 0;
+  border-top: 0;
+}
+
+@media (max-width: 900px) {
+  .beacons {
+    width: 100%;
+    gap: 16px;
+  }
+  .beacons__name {
+    letter-spacing: 0.22em;
+  }
+  .beacons__go {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .beacons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+  }
+  .beacons__item {
+    padding: 8px 0 0;
+    row-gap: 1px;
+  }
+  .beacons__rule {
+    margin-bottom: 4px;
+  }
+  .beacons__handle {
+    display: none;
+  }
+  .hint {
+    bottom: 196px;
+  }
+  .frame {
+    width: 12px;
+    height: 12px;
   }
 }

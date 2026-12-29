@@ -4,10 +4,9 @@ import * as THREE from 'three'
 import { coneFragment, coneVertex, floorFragment, floorVertex, residueFragment, residueVertex } from '../shaders/hyper'
 import { hyperMass, sim, useStore } from '../core/state'
 import { COLORS } from './palette'
-import { ARTIFACT_POS } from './Artifact'
+import { ARTIFACT_POS, FLOOR_Y } from './layout'
 import { sharedMatrix } from './Simulation'
 
-export const FLOOR_Y = -2.75
 
 /** The spacetime sheet: its curvature is a live readout of how far the artifact is turned out of 3-space. */
 export function SpacetimeSheet({ segments = 160 }: { segments?: number }) {
@@ -151,4 +150,174 @@ export function Residue({ count = 700 }: { count?: number }) {
     if (points.current) points.current.visible = sim.speed > 0.01 && !useStore.getState().reducedMotion
   })
   return <points ref={points} geometry={geometry} material={material} position={ARTIFACT_POS} frustumCulled={false} />
+}
+
+/* ------------------------------------------------------------------ */
+/* Horizon: a glow where the spacetime sheet meets the void             */
+/* ------------------------------------------------------------------ */
+
+const horizonVertex = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+const horizonFragment = /* glsl */ `
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform float uTime;
+uniform float uIntensity;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  // vUv.y = 0.5 is the horizon line
+  float d = vUv.y - 0.5;
+  float above = smoothstep(0.0, 0.42, d);
+  float band = exp(-abs(d) * 14.0);
+  float wide = exp(-abs(d) * 4.0) * 0.12;
+  float xfade = 1.0 - smoothstep(0.1, 0.5, abs(vUv.x - 0.5));
+  vec3 col = mix(uColorA, uColorB, smoothstep(-0.05, 0.25, d));
+  float a = (band * 0.55 + wide) * xfade * uIntensity;
+  a *= 1.0 - 0.5 * above;
+  a *= 1.0 + 0.04 * sin(uTime * 0.3 + vUv.x * 6.0);
+  gl_FragColor = vec4(col, a);
+}
+`
+
+export function Horizon() {
+  const uniforms = useMemo(
+    () => ({
+      uColorA: { value: new THREE.Color('#3b2590') },
+      uColorB: { value: new THREE.Color('#1a6f8c') },
+      uTime: { value: 0 },
+      uIntensity: { value: 0 },
+    }),
+    [],
+  )
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: horizonVertex,
+        fragmentShader: horizonFragment,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [uniforms],
+  )
+  useFrame(() => {
+    uniforms.uTime.value = sim.time
+    uniforms.uIntensity.value = 0.55 * sim.draw
+  })
+  // a tall quad far behind the artifact; its vertical centre sits on the floor line
+  return (
+    <mesh material={material} position={[0, FLOOR_Y, -48]} renderOrder={-10} frustumCulled={false}>
+      <planeGeometry args={[220, 90]} />
+    </mesh>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Far field: faint stars that live in 4D and drift with the rotation   */
+/* ------------------------------------------------------------------ */
+
+const starVertex = /* glsl */ `
+uniform mat4 uRot;
+uniform float uTime;
+uniform float uPixelRatio;
+uniform float uDraw;
+attribute vec4 aPos4;
+attribute float aSeed;
+varying float vA;
+void main() {
+  vec4 r = uRot * aPos4;
+  vec3 p = r.xyz;
+  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
+  float twinkle = 0.65 + 0.35 * sin(uTime * (0.4 + aSeed * 1.2) + aSeed * 40.0);
+  vA = twinkle * (0.25 + 0.75 * aSeed) * uDraw * smoothstep(-0.4, 0.4, r.w / 30.0);
+  gl_PointSize = (0.8 + 1.6 * aSeed) * uPixelRatio;
+  gl_Position = projectionMatrix * mv;
+}
+`
+const starFragment = /* glsl */ `
+uniform vec3 uColor;
+varying float vA;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float a = smoothstep(0.5, 0.1, length(c)) * vA;
+  gl_FragColor = vec4(uColor, a);
+}
+`
+
+export function FarField({ count = 1400 }: { count?: number }) {
+  const dpr = useThree((s) => s.viewport.dpr)
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    const pos = new Float32Array(count * 4)
+    const seed = new Float32Array(count)
+    for (let i = 0; i < count; i++) {
+      // a shell of radius ~60 in R^4, kept above the sheet
+      let x = 0
+      let y = 0
+      let z = 0
+      let w = 0
+      let n = 0
+      do {
+        x = Math.random() * 2 - 1
+        y = Math.random() * 2 - 1
+        z = Math.random() * 2 - 1
+        w = Math.random() * 2 - 1
+        n = Math.hypot(x, y, z, w)
+      } while (n > 1 || n < 0.2)
+      const r = 55 + Math.random() * 12
+      pos[i * 4] = (x / n) * r
+      pos[i * 4 + 1] = Math.abs(y / n) * r * 0.7 + FLOOR_Y + 1
+      pos[i * 4 + 2] = (z / n) * r - 10
+      pos[i * 4 + 3] = (w / n) * r * 0.5
+      seed[i] = Math.random()
+    }
+    g.setAttribute('aPos4', new THREE.BufferAttribute(pos, 4))
+    g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 200)
+    return g
+  }, [count])
+  const uniforms = useMemo(
+    () => ({
+      uRot: { value: new THREE.Matrix4() },
+      uTime: { value: 0 },
+      uPixelRatio: { value: 1 },
+      uDraw: { value: 0 },
+      uColor: { value: new THREE.Color('#cfd9ff') },
+    }),
+    [],
+  )
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: starVertex,
+        fragmentShader: starFragment,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [uniforms],
+  )
+  const rot = useMemo(() => new THREE.Matrix4(), [])
+  useFrame(() => {
+    // the far field turns with a whisper of the hand's rotation
+    const a = sim.angles
+    rot.makeRotationY(a.xw * 0.08 + a.zw * 0.05).multiply(new THREE.Matrix4().makeRotationX(a.yw * 0.05))
+    uniforms.uRot.value.copy(rot)
+    uniforms.uTime.value = sim.time
+    uniforms.uPixelRatio.value = dpr
+    uniforms.uDraw.value = sim.draw
+  })
+  return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={-9} />
 }

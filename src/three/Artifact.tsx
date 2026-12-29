@@ -7,9 +7,9 @@ import { CHAMBERS, cellIndexOfChamber } from '../core/content'
 import { createHyperUniforms, HyperObject } from './HyperObject'
 import { sharedMatrix } from './Simulation'
 import { COLORS } from './palette'
+import { ARTIFACT_POS, FLOOR_Y } from './layout'
 import { hyperAudio } from '../core/audio'
 
-export const ARTIFACT_POS: [number, number, number] = [0, 0.55, 0]
 
 const DREAM_LOW = new THREE.Color('#5b21b6')
 const DREAM_HIGH = new THREE.Color('#a78bfa')
@@ -39,6 +39,10 @@ export function Artifact() {
   const hot = useRef(0)
   const coreMatrix = useMemo(() => new THREE.Matrix4(), [])
   const coreRot = useMemo(() => new THREE.Matrix4(), [])
+  // reflection in the spacetime sheet: same geometry, mirrored, faint
+  const mirrorU = useMemo(() => createHyperUniforms({ uThickness: 0.014, uSize: 0.05, uEmissive: 0.32, uOpacity: 0.11 }), [])
+  const accent = useMemo(() => new THREE.Color(), [])
+  const accentLow = useMemo(() => new THREE.Color(), [])
 
   useFrame((_, dt) => {
     const s = useStore.getState()
@@ -65,10 +69,26 @@ export function Artifact() {
     shellU.uHot.value = hot.current
     kick.current *= Math.exp(-dt * 3)
 
-    // dreaming shifts the palette to ultraviolet
+    // the palette follows the state: ultraviolet while dreaming, the chamber's accent while reading
     const dream = s.dreaming ? 1 : 0
-    shellU.uColorLow.value.lerp(dream ? DREAM_LOW : COLORS.ultraviolet, 1 - Math.exp(-dt * 1.5))
-    shellU.uColorHigh.value.lerp(dream ? DREAM_HIGH : COLORS.cyan, 1 - Math.exp(-dt * 1.5))
+    if (s.mode === 'read') {
+      accent.set(CHAMBERS[s.chamber].accent)
+      accentLow.copy(COLORS.ultraviolet).lerp(accent, 0.35)
+    }
+    const low = dream ? DREAM_LOW : s.mode === 'read' ? accentLow : COLORS.ultraviolet
+    const high = dream ? DREAM_HIGH : s.mode === 'read' ? accent : COLORS.cyan
+    shellU.uColorLow.value.lerp(low, 1 - Math.exp(-dt * 1.5))
+    shellU.uColorHigh.value.lerp(high, 1 - Math.exp(-dt * 1.5))
+
+    // mirror follows the shell
+    mirrorU.uRot.value.copy(shellU.uRot.value)
+    mirrorU.uTime.value = t
+    mirrorU.uDraw.value = sim.draw
+    mirrorU.uUnfold.value = sim.unfold
+    mirrorU.uActiveCell.value = -1
+    mirrorU.uColorLow.value.copy(shellU.uColorLow.value)
+    mirrorU.uColorHigh.value.copy(shellU.uColorHigh.value)
+    mirrorU.uHot.value = hot.current
 
     if (group.current) {
       // unfolded, the net is a 3D object: dragging turns it in ordinary space
@@ -91,6 +111,10 @@ export function Artifact() {
   }
 
   return (
+    <>
+      <group position={[ARTIFACT_POS[0], 2 * FLOOR_Y - ARTIFACT_POS[1], ARTIFACT_POS[2]]} scale={[1, -1, 1]}>
+        <HyperObject geometry={shell} uniforms={mirrorU} edgeSegments={6} nodes={false} faces={false} mirror renderOrder={-1} />
+      </group>
     <group ref={group} position={ARTIFACT_POS}>
       <HyperObject geometry={shell} uniforms={shellU} edgeSegments={8} />
       <HyperObject geometry={core} uniforms={coreU} edgeSegments={5} renderOrder={3} />
@@ -108,5 +132,6 @@ export function Artifact() {
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
     </group>
+    </>
   )
 }

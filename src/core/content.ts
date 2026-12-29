@@ -22,6 +22,8 @@ export interface Chamber {
   /** short title shown in the index strip */
   key: string
   title: string
+  /** colour the artifact and HUD shift to while this chamber is read */
+  accent: string
   lines: Line[]
 }
 
@@ -40,6 +42,7 @@ export const CHAMBERS: Chamber[] = [
     sign: 1,
     key: 'identity',
     title: 'Identity',
+    accent: '#6ff3ff',
     lines: [
       { em: 'Prince Goyal', text: 'Computer Science student specializing in data analytics and visualization.' },
       { text: 'SQL, Power BI and Python through hands-on projects: banking dashboards, churn prediction models, e-commerce applications.' },
@@ -54,6 +57,7 @@ export const CHAMBERS: Chamber[] = [
     sign: 1,
     key: 'education',
     title: 'Education',
+    accent: '#a08cff',
     lines: [
       { em: 'Chandigarh University', text: 'B.E. Computer Science · CGPA 7.8', meta: 'August 2023 – present · Punjab, India' },
       { em: 'Khalsa Senior Secondary School', text: 'Intermediate PSEB · 92%', meta: 'April 2022 – June 2023 · Bathinda, India' },
@@ -65,6 +69,7 @@ export const CHAMBERS: Chamber[] = [
     sign: -1,
     key: 'internship',
     title: 'Internship',
+    accent: '#7fb4ff',
     lines: [
       { em: 'Data Science · SkillCraft Technology', text: 'Online learning platform', meta: 'June 2025 – August 2025' },
       { text: 'Conducted comprehensive testing of platform features and course functionalities.' },
@@ -76,6 +81,7 @@ export const CHAMBERS: Chamber[] = [
     sign: 1,
     key: 'dpi',
     title: 'Deep Packet Inspection Engine',
+    accent: '#5ef2c4',
     lines: [
       { em: 'High-performance DPI engine', text: 'Multi-threaded C++ · TCP/IP packet parsing · TLS SNI extraction from PCAP traffic', meta: '2026' },
       { text: 'Scalable packet-processing pipeline with thread-safe queues and consistent hashing — better throughput and load distribution.' },
@@ -87,6 +93,7 @@ export const CHAMBERS: Chamber[] = [
     sign: -1,
     key: 'churn',
     title: 'Customer Churn Prediction',
+    accent: '#f0c76a',
     lines: [
       { em: 'Machine-learning classification model', text: 'Python · Pandas · scikit-learn · preprocessing and feature engineering', meta: '2025' },
       { text: 'Exploratory data analysis, cleaning, encoding and feature scaling to lift model performance.' },
@@ -99,6 +106,7 @@ export const CHAMBERS: Chamber[] = [
     sign: 1,
     key: 'hubshop',
     title: 'HubShop · E-commerce',
+    accent: '#ff9ad5',
     lines: [
       { em: 'HubShop', text: 'Fully responsive e-commerce front-end: product listings, navigation, cart indicator, modern UI components', meta: '2025' },
       { text: 'Dynamic cart badge, interactive navigation menu, hero banner with structured marketing content.' },
@@ -110,6 +118,7 @@ export const CHAMBERS: Chamber[] = [
     sign: -1,
     key: 'honours',
     title: 'Achievements',
+    accent: '#ffe29a',
     lines: [
       { em: '300+', text: 'problems solved across competitive programming platforms.' },
       { em: '955 / 1000', text: 'Microsoft Certified: Azure Data Fundamentals.' },
@@ -123,6 +132,7 @@ export const CHAMBERS: Chamber[] = [
     sign: -1,
     key: 'skills',
     title: 'Skills',
+    accent: '#e6f1ff',
     lines: [
       { em: 'Languages', text: 'C · C++ · Go · SQL · Python' },
       { em: 'Libraries', text: 'Pandas · NumPy · Matplotlib · Seaborn · Machine Learning · Power BI' },

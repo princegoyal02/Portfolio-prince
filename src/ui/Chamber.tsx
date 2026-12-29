@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CHAMBERS } from '../core/content'
 import { enterArchive, flyToChamber, useStore } from '../core/state'
+import { Decode } from './Decode'
 
 /**
  * Overview: a single invitation to open the archive.
@@ -50,7 +51,7 @@ export function Chamber() {
           <span className="slide__key">cell {c.key}</span>
         </div>
         <h2 className="slide__title" key={`t${shown}`}>
-          {c.title}
+          <Decode text={c.title} duration={800} />
         </h2>
         <ol className="slide__lines" key={`l${shown}`}>
           {c.lines.map((line, i) => (

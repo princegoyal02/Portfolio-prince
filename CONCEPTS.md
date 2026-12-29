@@ -78,6 +78,15 @@ works on touch, and makes visitors ask "how is it doing that?".
 - Lighting: emissive geometry + bloom; a volumetric cone of light under the artifact;
   no textured surfaces — everything is procedural.
 
+## Cinematic layer
+
+- The name stands either side of the artifact (stacked beneath it on narrow screens).
+- A line of horizon light where the spacetime sheet meets the void, a far field of 4D stars,
+  a ghost reflection of the lattice in the sheet, film grain and a corner frame.
+- Four stations along the bottom name the doors by behaviour: FORK, LINK, APERTURE, CASCADE.
+- While reading, the artifact and the HUD take the accent colour of the chamber in view.
+- Text resolves out of glyph noise (tagline, slide titles).
+
 ## Interaction architecture
 
 | Input | Effect |

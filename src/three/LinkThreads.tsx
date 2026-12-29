@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ARTIFACT_POS } from './Artifact'
+import { ARTIFACT_POS } from './layout'
 import { activationEnvelope, orbit, orbitPosition } from './Satellites'
 import { PROFILES } from '../core/state'
 

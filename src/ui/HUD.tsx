@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { exitArchive, PROFILES, resetAlignment, sim, useStore, type ProfileId } from '../core/state'
 import { hyperAudio } from '../core/audio'
 import { Chamber } from './Chamber'
+import { Decode } from './Decode'
 import { CHAMBERS } from '../core/content'
 import { PERSON } from '../core/content'
 
@@ -129,9 +130,17 @@ function Beacons() {
             sim.activatedAt[p.id] = sim.time
           }}
         >
+          <span className="beacons__rule" aria-hidden="true" />
           <span className="beacons__index">0{i + 1}</span>
-          <span className="beacons__label">{p.label}</span>
+          <span className="beacons__name">{p.behaviour}</span>
+          <span className="beacons__what">
+            {p.what} <em>/</em> <span className="beacons__label">{p.label}</span>
+          </span>
+          <span className="beacons__handle">{p.handle}</span>
           <span className="beacons__poly">{p.polytope}</span>
+          <span className="beacons__go" aria-hidden="true">
+            open
+          </span>
         </a>
       ))}
     </nav>
@@ -182,15 +191,25 @@ function Controls() {
 export function HUD() {
   const phase = useStore((s) => s.phase)
   const mode = useStore((s) => s.mode)
+  const chamber = useStore((s) => s.chamber)
+  const accent = mode === 'read' ? CHAMBERS[chamber].accent : '#6ff3ff'
   return (
-    <div className={`hud ${phase === 'live' ? 'is-live' : ''} ${mode === 'read' ? 'is-read' : ''}`}>
+    <div className={`hud ${phase === 'live' ? 'is-live' : ''} ${mode === 'read' ? 'is-read' : ''}`} style={{ '--accent': accent } as CSSProperties}>
+      <span className="frame frame--tl" aria-hidden="true" />
+      <span className="frame frame--tr" aria-hidden="true" />
+      <span className="frame frame--bl" aria-hidden="true" />
+      <span className="frame frame--br" aria-hidden="true" />
       <header className="mark">
         <h1 className="mark__name">
           <span>Prince</span>
           <span>Goyal</span>
         </h1>
-        <p className="mark__sub">{PERSON.role}</p>
-        <p className="mark__sub mark__sub--dim">a four-dimensional archive</p>
+        <p className="mark__sub">
+          <Decode text={PERSON.role} duration={1400} delay={300} />
+        </p>
+        <p className="mark__sub mark__sub--dim">
+          <Decode text="a four-dimensional archive" duration={1200} delay={900} />
+        </p>
       </header>
       <Readout />
       <Chamber />

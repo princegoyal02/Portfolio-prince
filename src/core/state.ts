@@ -14,6 +14,8 @@ export interface Profile {
   url: string
   polytope: string
   behaviour: string
+  /** what the door leads to */
+  what: string
 }
 
 export const PROFILES: Profile[] = [
@@ -24,6 +26,7 @@ export const PROFILES: Profile[] = [
     url: 'https://github.com/Prince770445',
     polytope: '5-cell',
     behaviour: 'fork',
+    what: 'what I build',
   },
   {
     id: 'linkedin',
@@ -32,6 +35,7 @@ export const PROFILES: Profile[] = [
     url: 'https://www.linkedin.com/in/prince-goyal-2b8a80284/',
     polytope: '16-cell',
     behaviour: 'link',
+    what: 'who I work with',
   },
   {
     id: 'instagram',
@@ -40,14 +44,16 @@ export const PROFILES: Profile[] = [
     url: 'https://www.instagram.com/princegoyal8555/',
     polytope: '24-cell',
     behaviour: 'aperture',
+    what: 'what I see',
   },
   {
     id: 'leetcode',
     label: 'LeetCode',
-    handle: '300+ solved · 100 days',
+    handle: '300+ solved',
     url: 'https://leetcode.com/u/l4BXIEV04l/',
     polytope: '600-cell',
     behaviour: 'cascade',
+    what: 'how I train',
   },
 ]
 

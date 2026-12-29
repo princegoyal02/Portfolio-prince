@@ -6,7 +6,7 @@ import { fiveCell, rotationMatrix4, sixHundredCell, sixteenCell, twentyFourCell,
 import { noteInput, PROFILES, sim, useStore, type Profile, type ProfileId } from '../core/state'
 import { createHyperUniforms, HyperObject, type HyperUniforms } from './HyperObject'
 import { sharedMatrix } from './Simulation'
-import { ARTIFACT_POS } from './Artifact'
+import { ARTIFACT_POS } from './layout'
 import { PROFILE_TINT } from './palette'
 import { irisFragment, irisVertex } from '../shaders/hyper'
 import { hyperAudio } from '../core/audio'
@@ -166,7 +166,7 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
       </mesh>
       {profile.id === 'github' && <ForkGhosts geometry={geometry} main={uniforms} />}
       {profile.id === 'instagram' && <Aperture hovered={hovered} />}
-      <Html center position={[0, -0.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }} className={`beacon ${hovered || (touch && !reading) ? 'is-on' : ''} ${reading && !hovered ? 'is-dim' : ''}`}>
+      <Html center position={[0, -0.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }} className={`beacon ${hovered ? 'is-on' : ''} ${reading && !hovered ? 'is-dim' : ''}`}>
         <span className="beacon__poly">{profile.polytope}</span>
         <span className="beacon__label">{profile.label}</span>
         <span className="beacon__handle">{profile.handle}</span>
