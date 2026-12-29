@@ -84,7 +84,6 @@ function Satellite({ profile, index }: { profile: Profile; index: number }) {
   )
   const group = useRef<THREE.Group>(null)
   const hovered = useStore((s) => s.hovered === profile.id)
-  const touch = useStore((s) => s.touch)
   const reading = useStore((s) => s.mode === 'read')
   const setHovered = useStore((s) => s.setHovered)
   const spin = useRef(zeroAngles())
