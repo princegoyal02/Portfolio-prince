@@ -22,8 +22,8 @@ export const PROFILES: Profile[] = [
   {
     id: 'github',
     label: 'GitHub',
-    handle: 'Prince770445',
-    url: 'https://github.com/Prince770445',
+    handle: 'princegoyal02',
+    url: 'https://github.com/princegoyal02',
     polytope: '5-cell',
     behaviour: 'fork',
     what: 'what I build',
